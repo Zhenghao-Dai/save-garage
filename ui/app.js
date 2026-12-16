@@ -437,6 +437,8 @@
     save_card_set_not_offered: 'A ticked card set can’t be put back on the map any more: its cards changed since the page read the save. Reload the page and tick the sets again.',
     save_unknown_card_set: 'A card set in the edit isn’t one Save Garage knows. Reload the page and try again.',
     save_unproven_format: 'This save’s collectibles are in a layout no tested save has, so they are left as they are.',
+    save_waink_first_scan: 'Scan one spot with WAiNK in the game first, then save and come back: the game makes the map’s scan list with your first scan.',
+    save_waink_last_spot: 'These would be the last scans on the map. Leave one out and scan it in the game, so the game finishes the list itself.',
     save_mission_scans: 'Left out for now. These collectibles include the wrecks Wyman’s Classic Car Collection waits for, and the save doesn’t say which ones they are, so marking them all can leave that mission stuck. Offered once the story is complete and all five of Wyman’s cars are collected.',
     save_kenton_missions: 'Left out for now. Kenton’s treasures are only marked once Treasure Hunter - Rivals and Maritime Disputes are done: marked before them, the treasures don’t appear at their wrecks and his missions can get stuck.',
     save_counter_only_required: 'Only the counter can be set for this part in this save. Reload the page and try again.',
@@ -5408,7 +5410,7 @@
                            ...(eqCount(d.equip) ? {equip: JSON.parse(JSON.stringify(d.equip))} : {}),
                            ...(oeCount(d.outfitEditor) ? {outfitEditor: oeEdit(d.outfitEditor)} : {})});
   // the Completion parts the 100% checklist counts, one change each
-  const COMP_PARTS = ['compendium', 'discovery', 'challenges', 'gyms', 'activities', 'robberies', 'fencing', 'activities2', 'hoops', 'vehicles', 'collectibles', 'tasks', 'gangs', 'sidemissions'];
+  const COMP_PARTS = ['compendium', 'discovery', 'challenges', 'gyms', 'activities', 'robberies', 'fencing', 'activities2', 'hoops', 'vehicles', 'collectibles', 'tasks', 'gangs', 'sidemissions', 'waink'];
   const partCount = c => COMP_PARTS.filter(k => c && c[k]).length;
   // the cheats pick (challenges.apply_cheats): {cheats: 'all' | [ids], story_flag: true}, or the older {trackers}, as
   // [unlocks cheats, sets the story flag]. On a save whose cheats are read, what it has already isn't a change (a pick
@@ -27200,7 +27202,7 @@
   function compExpOn(file) {
     if (!(file in S.compExp)) S.compExp[file] = !!compExpKept()[file];
     const c = S.drafts[file]?.completion;
-    return S.compExp[file] || !!S.stuntTick?.[file]?.size || !!(c?.sidemissions?.experimental || c?.gangs?.experimental || c?.encounters?.experimental || c?.activities2?.experimental
+    return S.compExp[file] || !!S.stuntTick?.[file]?.size || !!(c?.sidemissions?.experimental || c?.gangs?.experimental || c?.encounters?.experimental || c?.waink?.experimental || c?.activities2?.experimental
       || c?.collectibles?.experimental?.some(x => ['cardsets', 'wymanshells', 'hideoutwatches', 'cardsback', 'magstyleunlock', 'magstylesback', 'kentonback'].includes(x)));
   }
   function compExpSet(file, on) {
@@ -28154,6 +28156,29 @@
   const cp3Fold = (key, open, title, state, body, picked) => `<details class="more-opts cp3-fold${picked ? ' is-picked' : ''}" data-keep="${key}" ${open ? 'open' : ''}>
       <summary><span class="cp3-sum-t">${title}</span>${picked ? '<span class="cp3-sum-s is-picked">Picked. Save edits to apply it.</span>' : state ? `<span class="cp3-sum-s">${state}</span>` : ''}</summary>
       <div class="cp3-fold-body">${body}</div></details>`;
+
+  // ---- single WAiNK spots (engine/waink.py, GitHub #505, experimental): a sculpture, landmark or curiosity marked scanned
+  // by name, with its map marker. GET /api/completion carries 'waink'; picks go in draftOf(file).completion.waink as
+  // {experimental: true, spots: [ids]}, only with the Completion tab's Experimental switch on
+  function wainkSpots(s) {
+    const C = S.comp[s.file].waink;
+    if (!C) return '<p class="note">This part of the save can’t be read yet.</p>';
+    const exp = compExpOn(s.file), picked = new Set(draftOf(s.file).completion.waink?.spots || []);
+    const waits = C.waitingFor === 'story' ? 'Offered once the story is complete: until then, a mission may still wait for a scan.'
+      : C.waitingFor === 'first_scan' ? ERR.save_waink_first_scan : '';
+    const row = x => `<label class="opt-row"><input type="checkbox" data-act="waink-pick" data-spot="${esc(x.id)}" ${picked.has(x.id) ? 'checked' : ''} ${exp && !waits ? '' : 'disabled'}><span class="opt-text"><span data-no-i18n>${esc(`${x.n}. ${x.name}`)}</span></span></label>`;
+    const group = k => {
+      const todo = k.spots.filter(x => x.state === 'todo'), key = 'waink-' + k.key;
+      const open = S.keep[key] ?? todo.some(x => picked.has(x.id));
+      return `<div class="field"><div class="name"><span>${esc(k.label)}</span><span class="help">${esc(`${k.found} of ${k.spots.length} scanned`)}</span></div>
+        <div class="inputs">${todo.length ? `<details class="cp3-details" data-keep="${key}" ${open ? 'open' : ''}><summary>${esc(`Pick from the ${todo.length} left`)}</summary>${todo.map(row).join('')}</details>` : `<span class="note">${esc('All scanned')}</span>`}</div></div>`;
+    };
+    return `<div class="group"><div class="section-head"><h3>Single WAiNK spots</h3>${riskTag('experimental')}
+        <p><span>Marks the sculptures, landmarks and curiosities you tick as scanned, numbered as in the game: the scan, its map marker and the WAiNK line of the 100% checklist.</span> <span>Experimental: not tested on a console yet. Keep a copy of your save.</span></p></div>
+        ${waits ? `<p class="note">${esc(waits)}</p>` : ''}
+        <div class="fields">${C.kinds.map(group).join('')}</div></div>`;
+  }
+
   // the experiments, together under one mark: what they risk in one sentence, and the experimental parts. Their switch
   // (data-act="pick-exp") is the bar at the top of the tab since 1.53.1 (compExpBar), as in the Garage and Guns
   const COMP_EXP_LINE = 'Adds the experiments to Complete everything and the checklist (Bret’s decks, book swaps, magazine styles, cocaine flamingos), and turns on the ones under Experiments further down. Not fully tested on a PS5 yet: keep a copy of your save.';
@@ -28180,6 +28205,7 @@
     const rr = C.rangeRewards, rrPick = !!d.rangeRewards?.give;
     const sbC = C.storyBlock, sbOk = sbStuck(sbC).some(m => m.canFix), sbPick = !!d.storyBlock?.missions?.length;
     const stLeft = C.stunts ? stuntTicksLeft(s.file) : 0, stPick = !!S.stuntTick[s.file]?.size, stAgain = !!C.again?.stuntTicks;
+    const wk = C.waink, wkPick = !!d.waink?.spots?.length, wkLeft = (wk?.kinds || []).reduce((n, k) => n + k.spots.filter(x => x.state === 'todo').length, 0);
     const ec = C.encounters, ecOk = ecResettable(ec).length, ecPick = !!d.encounters?.families?.length;
     return `<section class="cp3-exp" aria-labelledby="cp3-exp-h">
         <div class="cp3-exp-head"><h3 id="cp3-exp-h">Experiments</h3>${expMark()}</div>
@@ -28199,6 +28225,7 @@
         ${rr ? cp3Fold('compRangeRewards', S.keep.compRangeRewards ?? (rrPick || !!rr.canGive), 'Shooting range rewards', rr.problem ? '' : !rr.missing ? 'All given' : exp ? `${nf.format(rr.missing)} not given yet` : 'Only with Experimental on', rangeRewards(s), rrPick) : ''}
         ${C.stunts ? cp3Fold('compStuntTicks', S.keep.compStuntTicks ?? (stPick || stAgain), 'Stunt challenges on the map', !stLeft ? 'All ticked' : stAgain ? 'A repair is offered for this save' : exp ? `${nf.format(stLeft)} not ticked yet` : 'Only with Experimental on', stuntTicks(s), stPick) : ''}
         ${ec ? cp3Fold('compEncounters', S.keep.compEncounters ?? ecPick, 'Street encounters', ec.problem ? '' : !ecOk ? 'Nothing to reset in this save' : !exp ? 'Only with Experimental on' : ecOk === 1 ? '1 can be reset' : `${nf.format(ecOk)} can be reset`, encounterReset(s), ecPick) : ''}
+        ${wk ? cp3Fold('compWaink', S.keep.compWaink ?? wkPick, 'Single WAiNK spots', !wkLeft ? 'All scanned' : wk.waitingFor ? 'Not on offer in this save yet' : exp ? `${nf.format(wkLeft)} not scanned yet` : 'Only with Experimental on', wainkSpots(s), wkPick) : ''}
         </div></section>`;
   }
 
@@ -31021,7 +31048,7 @@
     fixInventory: 'Wardrobe and gear', storyHair: 'Wardrobe and gear', tattoos: 'Wardrobe and gear', barber: 'Barber', charLooks: 'Character looks', lookPiercings: 'Character looks', npcDress: 'Outfit editor', npcWear: 'Wardrobe and gear', mmChar: 'Wardrobe and gear', fixVariants: 'Weapon variants', giveTools: 'Give tools early', consumables: 'Consumables',
     missingAmmo: 'Ammo', ammo: 'Ammo', money: 'Money', stats: 'Stats', raw: 'Save data', outfits: 'Saved outfits',
     outfitEditor: 'Outfit editor', equip: 'Equip item by hash', 'completion.missedEvents': 'Missed events',
-    'completion.storyFixes': 'Story fixes', 'completion.hideoutWatches': 'Hideout watch repair', 'completion.heistPrep': 'Heist prep', 'completion.shopIntros': 'Mod shop intros', 'completion.rangeRewards': 'Shooting range rewards', 'completion.storyBlock': 'Stuck story missions', 'completion.encounters': 'Street encounters', 'world.radio': 'Radio tracks', 'world.contacts': 'Phone contacts', 'world.news': 'News articles', 'completion.cheats': 'Cheats', 'completion.sidemissions': 'Record optional tasks', 'world.teleport': 'Teleport', 'world.fog': 'Map',
+    'completion.storyFixes': 'Story fixes', 'completion.hideoutWatches': 'Hideout watch repair', 'completion.heistPrep': 'Heist prep', 'completion.shopIntros': 'Mod shop intros', 'completion.rangeRewards': 'Shooting range rewards', 'completion.storyBlock': 'Stuck story missions', 'completion.encounters': 'Street encounters', 'completion.waink': 'Single WAiNK spots', 'world.radio': 'Radio tracks', 'world.contacts': 'Phone contacts', 'world.news': 'News articles', 'completion.cheats': 'Cheats', 'completion.sidemissions': 'Record optional tasks', 'world.teleport': 'Teleport', 'world.fog': 'Map',
     'world.levels': 'Strength, cardio and focus', 'world.growth': 'Health, stamina, melee and focus bars'};
   function badRequestMessage(part, field) {
     const p = String(part);
@@ -33027,6 +33054,7 @@
       ...(cp.heistPrep?.crates ? [{label: 'Company Property crates (The Cartel Heist)', value: '', newValue: 'added'}] : []),
       ...(cp.shopIntros?.mark ? [{label: 'Mod shop intros seen (experimental)', value: S.comp[s.file]?.shopIntros?.seen ?? '', newValue: S.comp[s.file]?.shopIntros?.shops?.length ?? 'all'}] : []),
       ...(cp.rangeRewards?.give ? [{label: 'Shooting range rewards given (experimental)', value: S.comp[s.file]?.rangeRewards?.given ?? '', newValue: S.comp[s.file]?.rangeRewards?.total ?? 'all'}] : []),
+      ...(cp.waink?.spots?.length ? [{label: 'WAiNK spots scanned (experimental)', value: '', newValue: nf.format(cp.waink.spots.length)}] : []),
       ...(cp.encounters?.families || []).map(id => { const f = S.comp[s.file]?.encounters?.families?.find(x => x.id === id); return {label: 'Street encounter reset: ' + (f?.name || id) + ' (experimental)', value: f ? f.never : '', newValue: 0}; }),
       ...(cp.storyBlock?.missions || []).map(id => ({label: 'Stuck mission fix: ' + (S.comp[s.file]?.storyBlock?.missions?.find(m => m.id === id)?.title || id), value: '', newValue: 'its items removed'})),
       ...(cp.hideoutWatches?.locations || []).map(o => ({label: 'Hideout watch repair: ' + (S.comp[s.file]?.hideoutWatches?.locations?.find(x => x.owner === o)?.label || o), value: '', newValue: 'watch removed'})),
@@ -33286,6 +33314,7 @@
       compExpSet(S.slot, b.checked);
       if (!b.checked && draftOf(S.slot).completion.sidemissions) { delete draftOf(S.slot).completion.sidemissions; renderPending(); renderCounts(); }
       if (!b.checked && draftOf(S.slot).completion.shopIntros) { delete draftOf(S.slot).completion.shopIntros; renderPending(); renderCounts(); }   // shopintros.py
+      if (!b.checked && draftOf(S.slot).completion.waink) { delete draftOf(S.slot).completion.waink; renderPending(); renderCounts(); }   // waink.py
       if (!b.checked && draftOf(S.slot).completion.encounters) { delete draftOf(S.slot).completion.encounters; renderPending(); renderCounts(); }   // encounters.py
       if (!b.checked && draftOf(S.slot).completion.rangeRewards) { delete draftOf(S.slot).completion.rangeRewards; renderPending(); renderCounts(); }   // rangerewards.py
       if (!b.checked && draftOf(S.slot).completion.heistPrep) { delete draftOf(S.slot).completion.heistPrep; renderPending(); renderCounts(); }   // heistprep.py: towers, intel and crates
@@ -33995,6 +34024,13 @@
     if (a === 'si-mark') {                      // mod shop intros recorded as seen, or the pick taken back (shopintros.py)
       const d = draftOf(S.slot).completion;
       if (b.checked && compExpOn(S.slot)) d.shopIntros = {experimental: true, mark: 'all'}; else delete d.shopIntros;
+      S.mainKey = ''; renderMain(); renderPending(); renderCounts();
+      return;
+    }
+    if (a === 'waink-pick') {                   // a single WAiNK spot scanned, or not (waink.py, #505)
+      const d = draftOf(S.slot).completion, id = b.dataset.spot;
+      const spots = (d.waink?.spots || []).filter(x => x !== id).concat(b.checked && compExpOn(S.slot) ? [id] : []);
+      if (spots.length) d.waink = {experimental: true, spots}; else delete d.waink;
       S.mainKey = ''; renderMain(); renderPending(); renderCounts();
       return;
     }

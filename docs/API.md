@@ -807,7 +807,7 @@ the Money tab keeps in step (`protected`, their base indexes, found by name as t
 Everything the Completion tab shows, one key per part: `stunts`, `compendium`, `discovery`, `challenges`, `gyms`,
 `activities`, `checklist` (the game's 100% checklist: `lines` with `key`, `label`, `section`, `value`, `of`, `percent`,
 `weight`, `grade`, `module`, `done`, plus `overall`), `tasks`, `gangs`, `robberies`, `fencing`, `activities2`, `hoops`,
-`vehicles`, `collectibles`, `cheats`, `missedEvents`, `storyFixes`, `hideoutWatches`, `heistPrep`, `shopIntros`, `encounters` and, on a PS5
+`vehicles`, `collectibles`, `waink`, `cheats`, `missedEvents`, `storyFixes`, `hideoutWatches`, `heistPrep`, `shopIntros`, `encounters` and, on a PS5
 save, `sidemissions`. A part a save can't show yet (an early save lacks some records) is `null`, and
 `errors` says why, so the other parts still work.
 
@@ -2021,6 +2021,21 @@ with `id`, `name` and `seen`), `seen`, `missing` and `problem`. The edit adds a 
 the game writes one, for each shop the list lacks, after the rows already there or in place of the game's empty row.
 No row is removed or changed. Without `"experimental": true` it is refused with `experimental_off`; a list in a shape
 the game doesn't write with `layout_changed`. Experimental, not tested on a PS5.
+
+### Single WAiNK spots (Completion tab, experimental, GitHub #505)
+
+```jsonc
+"completion": {"waink": {"experimental": true, "spots": ["005", "135"]}}
+```
+
+`waink` in GET /api/completion lists the sculptures, landmarks and curiosities by name: `kinds` (`key`, `label`, `found`,
+`spots` with `id`, `n` (the number in the game's own list), `name` and `state`: `found`, `todo` or `other`) and `waitingFor`
+(`story`, `first_scan` or `null`). The edit marks each spot picked the way the game records one scan: its entry in the scan
+family, its bit in the map discovery record and 1 on the WAiNK line of the 100% checklist, which stops at 100 as in the
+game. A spot already found is left as it is. Refused with `experimental_off` without `"experimental": true`,
+`mission_scans` before the story is complete, `waink_first_scan` in a save with no scan made in the game, and
+`waink_last_spot` where it would fill the whole map record. Billboards, No Flusher tags and underwater discoveries aren't
+offered. Experimental, not tested on a console.
 
 ### Street encounters (Completion tab, experimental, 1.58.0, GitHub #193 and #412)
 
