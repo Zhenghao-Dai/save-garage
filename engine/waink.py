@@ -1,7 +1,7 @@
 # Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
 """Single WAiNK spots (Save Garage feature module, the Completion tab's Experiments; GitHub #505, Chockfreak): mark one
-sculpture, landmark or curiosity as scanned, by name, with its map marker. Experimental, not tested on a console; only
-with choice {'experimental': True}.
+sculpture, landmark or curiosity as scanned, by name, with its map marker. Experimental: two spots tried on an Xbox, not
+tested on a PS5; only with choice {'experimental': True}.
 
 WHAT THE GAME DOES FOR ONE SCAN (an Xbox story save, December 2026: each spot scanned in the game, autosaves compared)
   * its entry in the 146 scan family (collectibles2.SCAN146) becomes (save time, 5);
@@ -16,6 +16,8 @@ HOW SURE THE NUMBERS ARE
   * Map bits: 13 were seen on their own, one scan between two saves (ten sculptures, Sahara Arena, Promotional Sand
     Vehicles, Big Entrance). The rest were scanned in batches and paired by order: within a kind, the bits follow the scan
     numbers. Big Entrance (bit 58) is the one exception seen.
+  * A PS5 save the game wrote (read only, December 2026) agrees: its 12 scanned spots of these kinds have exactly their 12
+    bits, its other 3 bits are in 89-121 with the underwater line at 3, and with 2 No Flusher tags its WAiNK line is 14.
   * Bits: curiosities 0-33 and 58, landmarks the rest of 34-65, sculptures 66-88. 89-121 are left, as many as there are
     underwater discoveries; they aren't written here.
 
@@ -26,7 +28,8 @@ WHAT IT LEAVES ALONE
   * The whole edit until the story is complete, as collectibles2 does for the family (scan_gate, mission_scans).
   * The record's last bit: how the game ends this category has not been seen, so an edit that would fill it is refused.
 
-RISK: experimental, not tested on a console: whether WAiNK and the map then show the spot as scanned.
+RISK: experimental. Chockfreak loaded a save with two spots picked (005 and 135) on an Xbox: WAiNK and the map showed both
+as scanned, and the game's next save kept them (#505). Not tested on a PS5, nor with many spots at once.
 """
 import collectibles2 as c2
 import discovery

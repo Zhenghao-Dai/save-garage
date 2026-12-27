@@ -27417,7 +27417,7 @@
     // what is picked so far, in plain words: the checklist lines, and whether other changes on this tab are picked too
     const c = d.completion || {}, lines = (ck?.lines || []).filter(l => linePicked(s.file, l.key)).length;
     const lineColl = ['cards', 'magazines', 'watches', 'scantargets', 'kenton', 'flamingoplaylists'];
-    const other = compCount(c, s.file) - partCount(c) - (c.awards ? 1 : 0) > 0 || !!(c.discovery || c.gyms || c.sidemissions || c.gangs?.clear_found?.length
+    const other = compCount(c, s.file) - partCount(c) - (c.awards ? 1 : 0) > 0 || !!(c.discovery || c.gyms || c.sidemissions || c.waink?.spots?.length || c.gangs?.clear_found?.length
       || (c.challenges && c.challenges.categories !== 'all') || !!S.stuntPick[s.file]?.size || c.robberies?.lines?.includes('convenience') || (c.collectibles?.categories || []).some(k => !lineColl.includes(k)));
     const wait = lines || other ? `${lines ? `<span>Lines picked: ${nf.format(lines)}.</span> ` : ''}${other ? '<span>Other changes are picked further down this page.</span> ' : ''}<span>Save edits to apply them.</span>`
       : '<span>Nothing picked yet.</span>';
@@ -28167,6 +28167,8 @@
     const waits = C.waitingFor === 'story' ? 'Offered once the story is complete: until then, a mission may still wait for a scan.'
       : C.waitingFor === 'first_scan' ? ERR.save_waink_first_scan : '';
     const row = x => `<label class="opt-row"><input type="checkbox" data-act="waink-pick" data-spot="${esc(x.id)}" ${picked.has(x.id) ? 'checked' : ''} ${exp && !waits ? '' : 'disabled'}><span class="opt-text"><span data-no-i18n>${esc(`${x.n}. ${x.name}`)}</span></span></label>`;
+    const left = C.kinds.flatMap(k => k.spots).filter(x => x.state === 'todo');
+    const all = left.length ? `<label class="toggle"><input type="checkbox" role="switch" data-act="waink-all" ${left.every(x => picked.has(x.id)) ? 'checked' : ''} ${exp && !waits ? '' : 'disabled'}><span class="track" aria-hidden="true"></span> ${esc(`Pick all ${left.length} left`)}</label>` : '';
     const group = k => {
       const todo = k.spots.filter(x => x.state === 'todo'), key = 'waink-' + k.key;
       const open = S.keep[key] ?? todo.some(x => picked.has(x.id));
@@ -28174,8 +28176,9 @@
         <div class="inputs">${todo.length ? `<details class="cp3-details" data-keep="${key}" ${open ? 'open' : ''}><summary>${esc(`Pick from the ${todo.length} left`)}</summary>${todo.map(row).join('')}</details>` : `<span class="note">${esc('All scanned')}</span>`}</div></div>`;
     };
     return `<div class="group"><div class="section-head"><h3>Single WAiNK spots</h3>${riskTag('experimental')}
-        <p><span>Marks the sculptures, landmarks and curiosities you tick as scanned, numbered as in the game: the scan, its map marker and the WAiNK line of the 100% checklist.</span> <span>Experimental: not tested on a console yet. Keep a copy of your save.</span></p></div>
+        <p><span>Marks the sculptures, landmarks and curiosities you tick as scanned, numbered as in the game: the scan, its map marker and the WAiNK line of the 100% checklist.</span> <span>Experimental: tried with two spots on an Xbox, not tested on a PS5 yet. Keep a copy of your save.</span></p></div>
         ${waits ? `<p class="note">${esc(waits)}</p>` : ''}
+        ${all}
         <div class="fields">${C.kinds.map(group).join('')}</div></div>`;
   }
 
@@ -34027,9 +34030,11 @@
       S.mainKey = ''; renderMain(); renderPending(); renderCounts();
       return;
     }
-    if (a === 'waink-pick') {                   // a single WAiNK spot scanned, or not (waink.py, #505)
-      const d = draftOf(S.slot).completion, id = b.dataset.spot;
-      const spots = (d.waink?.spots || []).filter(x => x !== id).concat(b.checked && compExpOn(S.slot) ? [id] : []);
+    if (a === 'waink-pick' || a === 'waink-all') {   // single WAiNK spots scanned, or not (waink.py, #505); waink-all: every one left
+      const d = draftOf(S.slot).completion, on = b.checked && compExpOn(S.slot);
+      const ids = a === 'waink-pick' ? [b.dataset.spot]
+        : (S.comp[S.slot]?.waink?.kinds || []).flatMap(k => k.spots).filter(x => x.state === 'todo').map(x => x.id);
+      const spots = (d.waink?.spots || []).filter(x => !ids.includes(x)).concat(on ? ids : []);
       if (spots.length) d.waink = {experimental: true, spots}; else delete d.waink;
       S.mainKey = ''; renderMain(); renderPending(); renderCounts();
       return;

@@ -2035,7 +2035,7 @@ family, its bit in the map discovery record and 1 on the WAiNK line of the 100% 
 game. A spot already found is left as it is. Refused with `experimental_off` without `"experimental": true`,
 `mission_scans` before the story is complete, `waink_first_scan` in a save with no scan made in the game, and
 `waink_last_spot` where it would fill the whole map record. Billboards, No Flusher tags and underwater discoveries aren't
-offered. Experimental, not tested on a console.
+offered. Experimental: two spots tried on an Xbox (#505), not tested on a PS5.
 
 ### Street encounters (Completion tab, experimental, 1.58.0, GitHub #193 and #412)
 

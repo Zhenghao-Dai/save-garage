@@ -100,6 +100,14 @@ class Apply(unittest.TestCase):
         self.assertEqual({k for k in a if a[k] != z[k]}, {K.SEC, D.SEC, fl.STATS})
         self.assertEqual(D._state(fl.Save(b).text(D.SEC))[1][0x11111111]['words'], D._state(fl.Save(out).text(D.SEC))[1][0x11111111]['words'])
 
+    def test_every_spot_at_once(self):
+        b = save(line=2.0)                                              # Pick all: all 89, and nothing outside them
+        out, _ = W.apply(b, pick(*W.SPOTS))
+        was, now = scans(b), scans(out)
+        self.assertEqual({n for n in now if now[n] != was[n]}, {int(i) for i in W.SPOTS})
+        self.assertEqual(bits(out), set(range(89)) | bits(b))
+        self.assertEqual(stat(out, W.LINE), 91.0)
+
     def test_a_second_run_changes_nothing(self):
         out, _ = W.apply(save(), pick('005'))
         self.assertEqual(W.apply(out, pick('005')), (out, []))
@@ -146,8 +154,9 @@ class Read(unittest.TestCase):
 class Page(unittest.TestCase):
     def test_wired_in(self):
         js = (ROOT / 'ui' / 'app.js').read_text(encoding='utf-8')
-        for s in ("cp3Fold('compWaink'", 'data-act="waink-pick"', "if (a === 'waink-pick')", "'completion.waink': 'Single WAiNK spots'",
+        for s in ("cp3Fold('compWaink'", 'data-act="waink-pick"', "if (a === 'waink-pick' || a === 'waink-all')", 'data-act="waink-all"', "'completion.waink': 'Single WAiNK spots'",
                   'd.waink = {experimental: true, spots}', 'if (!b.checked && draftOf(S.slot).completion.waink)',
+                  'c.sidemissions || c.waink?.spots?.length ||',               # the summary doesn't say "Nothing picked yet"
                   'save_waink_first_scan:', 'save_waink_last_spot:'):
             self.assertIn(s, js)
         app = (ROOT / 'engine' / 'app.py').read_text(encoding='utf-8')
