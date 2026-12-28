@@ -138,6 +138,16 @@ class Apply(unittest.TestCase):
         self.assertEqual(stat(out, 0), stat(want, 0))
         self.assertGreater(stat(out, 0), stat(b, 0))
 
+    def test_with_the_whole_scan_family_picked_too_the_spots_keep_their_map_markers(self):
+        # the family's pick marks every scan entry and no map bit: run first, it left the single spots nothing to do
+        family = {'categories': ['scantargets'], 'experimental': ['scantargets']}
+        b = save()
+        out, log = savedit.apply(b, {'completion': {'collectibles': family, 'waink': pick('005', '135')}})
+        self.assertEqual(bits(out) - bits(b), {66, 62})
+        self.assertTrue(all(e[1] == K.DONE for e in scans(out).values()))
+        self.assertEqual((stat(out, W.LINE), stat(out, checklist.BY_KEY['underwater']['qual'])), (100.0, 100.0))
+        self.assertEqual(sum(x.get('step') == 'waink_spot' for x in log), 2)
+
 
 class Read(unittest.TestCase):
     def test_states(self):

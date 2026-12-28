@@ -650,7 +650,9 @@ def _apply(b, edits, items0):
                  ('activities2', activities2.apply), ('rangeRewards', rangerewards.apply), ('hoops', hoops.apply), ('vehicles', vehicles_compendium.apply),
                  # gangs before collectibles: a hideout the gang clear takes the watch of (issue #116) then reads
                  # taken there, so the hideout watch key repair leaves its key found, as the game pairs them
-                 ('gangs', gangs.apply), ('collectibles', collectibles.apply), ('waink', waink.apply), ('tasks', tasks.apply),
+                 # waink before collectibles: its scan family pick marks every scan entry without a map bit, and a spot already
+                 # marked is left alone, so the spots picked would lose their map markers (#505)
+                 ('gangs', gangs.apply), ('waink', waink.apply), ('collectibles', collectibles.apply), ('tasks', tasks.apply),
                  ('sidemissions', sidemissions.apply),
                  ('missedEvents', socialposts.apply), ('storyFixes', storyfixes.apply),
                  ('hideoutWatches', hideoutwatches.apply), ('heistPrep', heistprep.apply), ('shopIntros', shopintros.apply),
